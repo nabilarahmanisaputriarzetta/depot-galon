@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Pelanggan & Utang - Depot Galon Om Heri{% endblock %}
+{% block content %}
+<div class="space-y-8">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Pencatatan Piutang Pelanggan</h1>
+            <p class="text-sm text-gray-500">Kelola data pelanggan, transaksi utang, dan pembayaran cicilan bertahap.</p>
+        </div>
+    </div>
+
+    {% if success %}
+    <div class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl text-sm">
+        {{ success }}
+    </div>
+    {% endif %}
+
+    <!-- Forms for Adding Customer & Adding Debt -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Add Customer -->
+        <div class="bg-white p-6 rounded-2xl shadow-xs border border-gray-100 space-y-4">
+            <h2 class="font-bold text-gray-800 text-lg">➕ Tambah Pelanggan Baru</h2>
+            <form method="POST" action="/customers/add" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Nama Pelanggan</label>
+                    <input type="text" name="name" required placeholder="Nama lengkap / warung..." class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">No. Telepon</label>
+                        <input type="text" name="phone" placeholder="08123456789" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Alamat</label>
+                        <input type="text" name="address" placeholder="Blok / RT / RW..." class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-xl text-sm transition">Simpan Pelanggan</button>
+            </form>
+        </div>
+
+        <!-- Add Debt Transaction -->
+        <div class="bg-white p-6 rounded-2xl shadow-xs border border-gray-100 space-y-4">
+            <h2 class="font-bold text-gray-800 text-lg">📝 Catat Transaksi Utang Baru</h2>
+            <form method="POST" action="/debts/add" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Pilih Pelanggan</label>
+                    <select name="customer_id" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">-- Pilih Pelanggan --</option>
+                        {% for c in customers %}
+                        <option value="{{ c.id }}">{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Tanggal Transaksi</label>
+                        <input type="date" name="transaction_date" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Barang & Jumlah</label>
+                        <input type="text" name="item_description" required placeholder="Contoh: 3 Galon Aqua" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Total Tagihan (Rp)</label>
+                        <input type="number" step="any" name="total_bill" required placeholder="57000" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Sudah Dibayar / DP (Rp)</label>
+                        <input type="number" step="any" name="paid_amount" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-medium px-4 py-2 rounded-xl text-sm transition">Simpan Utang</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Debts List Table -->
+    <div class="bg-white p-6 rounded-2xl shadow-xs border border-gray-100 space-y-4">
+        <h2 class="font-bold text-gray-800 text-lg">📋 Daftar Piutang & Status Pembayaran</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="bg-gray-50 border-b border-gray-200 text-gray-500">
+                        <th class="py-3 px-3">Tanggal</th>
+                        <th class="py-3 px-3">Pelanggan</th>
+                        <th class="py-3 px-3">Barang</th>
+                        <th class="py-3 px-3 text-right">Total Tagihan</th>
+                        <th class="py-3 px-3 text-right">Sudah Dibayar</th>
+                        <th class="py-3 px-3 text-right">Sisa Utang</th>
+                        <th class="py-3 px-3 text-center">Status</th>
+                        <th class="py-3 px-3 text-center">Aksi / Cicilan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in debts %}
+                    <tr class="border-b border-gray-100">
+                        <td class="py-3 px-3 text-gray-600">{{ d.transaction_date.strftime('%d-%m-%Y') }}</td>
+                        <td class="py-3 px-3 font-bold text-gray-800">{{ d.customer.name }}</td>
+                        <td class="py-3 px-3 text-gray-700">{{ d.item_description }}</td>
+                        <td class="py-3 px-3 text-right">Rp {{ "{:,.0f}".format(d.total_bill).replace(',', '.') }}</td>
+                        <td class="py-3 px-3 text-right text-green-600">Rp {{ "{:,.0f}".format(d.paid_amount).replace(',', '.') }}</td>
+                        <td class="py-3 px-3 text-right font-bold text-amber-600">Rp {{ "{:,.0f}".format(d.remaining_debt).replace(',', '.') }}</td>
+                        <td class="py-3 px-3 text-center">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold {% if d.status == 'Lunas' %}bg-green-100 text-green-700{% elif d.status == 'Cicilan' %}bg-blue-100 text-blue-700{% else %}bg-red-100 text-red-700{% endif %}">
+                                {{ d.status }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-center">
+                            {% if d.status != 'Lunas' %}
+                            <form method="POST" action="/debts/{{ d.id }}/pay" class="flex items-center justify-center gap-1">
+                                <input type="hidden" name="payment_date" value="{{ today }}">
+                                <input type="number" step="any" name="amount" placeholder="Bayar (Rp)" required class="w-24 px-2 py-1 text-xs border border-gray-300 rounded-lg">
+                                <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-2.5 py-1 rounded-lg text-xs font-medium">Bayar</button>
+                            </form>
+                            {% else %}
+                            <span class="text-xs text-gray-400">Selesai</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="py-4 text-center text-gray-400 text-xs">Belum ada catatan utang.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

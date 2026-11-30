@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Riwayat Laporan - Depot Galon Om Heri{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Riwayat Laporan Operasional</h1>
+            <p class="text-sm text-gray-500">Lihat dan filter arsip laporan harian berdasarkan rentang tanggal.</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="/history/export/excel" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition shadow-xs flex items-center gap-2">
+                📊 Export ke Excel
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Form -->
+    <div class="bg-white p-6 rounded-2xl shadow-xs border border-gray-100">
+        <form method="GET" action="/history" class="flex flex-col md:flex-row gap-4 items-end">
+            <div class="flex-1">
+                <label class="block text-xs font-medium text-gray-700 mb-1">Dari Tanggal</label>
+                <input type="date" name="start_date" value="{{ start_date }}" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div class="flex-1">
+                <label class="block text-xs font-medium text-gray-700 mb-1">Sampai Tanggal</label>
+                <input type="date" name="end_date" value="{{ end_date }}" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div class="flex gap-2">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-xl text-sm font-medium transition">Filter</button>
+                <a href="/history" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium transition">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Reports Table -->
+    <div class="space-y-4">
+        {% for report in reports %}
+        <div class="bg-white p-6 rounded-2xl shadow-xs border border-gray-100 space-y-4">
+            <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+                <div>
+                    <h3 class="font-bold text-gray-900 text-base">📅 Laporan Tanggal: {{ report.report_date.strftime('%d-%m-%Y') }}</h3>
+                    <p class="text-xs text-gray-500">Diisi oleh: <strong>{{ report.employee_name }}</strong> | Catatan: {{ report.notes or '-' }}</p>
+                </div>
+                <a href="/daily-report?report_date={{ report.report_date.strftime('%Y-%m-%d') }}" class="text-xs text-blue-600 font-medium hover:underline bg-blue-50 px-3 py-1.5 rounded-lg">Lihat/Edit Detail</a>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="text-gray-400 border-b border-gray-100">
+                            <th class="py-2">Item</th>
+                            <th class="py-2 text-center">Sisa Kemarin</th>
+                            <th class="py-2 text-center">Pembelian</th>
+                            <th class="py-2 text-center">Penjualan</th>
+                            <th class="py-2 text-center">Sisa Hari Ini</th>
+                            <th class="py-2">Penyesuaian</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ri in report.items %}
+                        <tr class="border-b border-gray-50">
+                            <td class="py-2 font-medium text-gray-800">{{ ri.item.name }}</td>
+                            <td class="py-2 text-center text-gray-600">{{ ri.stock_yesterday }}</td>
+                            <td class="py-2 text-center text-gray-600">{{ ri.purchase_today }}</td>
+                            <td class="py-2 text-center text-gray-600">{{ ri.sales_today }}</td>
+                            <td class="py-2 text-center font-bold text-blue-600">{{ ri.stock_today }}</td>
+                            <td class="py-2 text-gray-500">{{ ri.adjustment_reason if ri.adjustment_reason else '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        else:
+        <div class="bg-white p-8 rounded-2xl text-center text-gray-400 text-sm">
+            Tidak ada riwayat laporan ditemukan.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

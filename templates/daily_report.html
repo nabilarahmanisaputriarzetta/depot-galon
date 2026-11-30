@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Laporan Harian - Depot Galon Om Heri{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Form Laporan Harian Operasional</h1>
+            <p class="text-sm text-gray-500">Catat stok barang, pembelian, penjualan, BBM, pengisian ulang, dan keuangan harian.</p>
+        </div>
+        <!-- Date Selector Form -->
+        <form method="GET" action="/daily-report" class="flex items-center gap-2">
+            <input type="date" name="report_date" value="{{ rep_date.strftime('%Y-%m-%d') }}" class="px-3 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-xl text-sm font-medium transition">Pilih Tanggal</button>
+        </form>
+    </div>
+
+    {% if success %}
+    <div class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl text-sm font-medium shadow-xs">
+        {{ success }}
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium shadow-xs">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/daily-report/submit" class="space-y-8">
+        <input type="hidden" name="report_date" value="{{ rep_date.strftime('%Y-%m-%d') }}">
+
+        <!-- Info Section -->
+        <div class="bg-white p-6 rounded-2xl shadow-xs border border-gray-100 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Nama Pegawai yang Mengisi</label>
+                <input type="text" name="employee_name" value="{{ report.employee_name if report else user.full_name }}" required class="w-full px-4 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Catatan Tambahan (Opsional)</label>
+                <input type="text" name="notes" value="{{ report.notes if report else '' }}" placeholder="Contoh: Pengiriman lancar, cuaca cerah..." class="w-full px-4 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+        </div>
+
+        <!-- Stock Table Section -->
+        <div class="bg-white p-6 rounded-2xl shadow-xs border border-gray-100 space-y-4">
+            <h2 class="font-bold text-gray-800 text-lg">📦 Pencatatan Stok Barang (Aqua, Vit, Isi Ulang, Gas 12 KG & 3 KG)</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-200 text-gray-500">
+                            <th class="py-2 px-3">Item Barang</th>
+                            <th class="py-2 px-3 text-center">Sisa Kemarin</th>
+                            <th class="py-2 px-3 text-center">Pembelian / Masuk</th>
+                            <th class="py-2 px-3 text-center">Penjualan / Keluar</th>
+                            <th class="py-2 px-3 text-center">Sisa Hari Ini</th>
+                            <th class="py-2 px-3">Penyesuaian & Alasan (Selisih Stok)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in item_rows %}
+                        <input type="hidden" name="sisa_kemarin_{{ row.item_id }}" value="{{ row.sisa_kemarin }}">
+                        <tr class="border-b border-gray-100">
+                            <td class="py-3 px-3 font-semibold text-gray-800">{{ row.name }}</td>
+                            <td class="py-3 px-3 text-center text-gray-600 bg-gray-50 rounded-lg">{{ row.sisa_kemarin }}</td>
+                            <td class="py-3 px-3 text-center">
+                                <input type="number" name="pembelian_{{ row.item_id }}" value="{{ row.pembelian }}" min="0" class="w-20 px-2 py-1 text-center border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </td>
+                            <td class="py-3 px-3 text-center">
+                                <input type="number" name="penjualan_{{ row.item_id }}" value="{{ row.penjualan }}" min="0" class="w-20 px-2 py-1 text-center border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </td>
+                            <td class="py-3 px-3 text-center font-bold text-blue-600">
+                                {{ row.sisa_hari_ini }}
+                            </td>
+                            <td class="py-3 px-3 flex gap-2">
+                                <input type="number" name="adjustment_{{ row.item_id }}" value="{{ row.adjustment }}" placeholder="±" class="w-16 px-2 py-1 text-center border border-gray-300 rounded-lg text-xs" title="Penyesuaian selisih fisik">
+                                <input type="text" name="adjustment_reason_{{ row.item_id }}" value="{{ row.adjustment_reason }}" placeholder="Alasan penyesuaian..." class="w-full px-2 py-1 border border-gray-300 rounded-lg text-xs">
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Financial Transactions Section -->
+        <div class="bg-white p-6 rounded-2xl shadow-xs border border-gray-100 space-y-6">
+            <h2 class="font-bold text-gray-800 text-lg">💰 Pencatatan Keuangan Harian (Pemasukan & Pengeluaran)</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Pemasukan -->
+                <div class="space-y-4 bg-emerald-50/50 p-5 rounded-xl border border-emerald-100">
+                    <h3 class="font-bold text-emerald-800 text-sm uppercase tracking-wider">Pemasukan</h3>
+                    
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Total Penjualan Tunai (Rp)</label>
+                        <input type="number" step="any" name="penjualan_tunai" value="{% for t in transactions if t.category == 'Penjualan Tunai' %}{{ t.amount }}{% endfor %}" class="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Total Penjualan Secara Utang (Rp)</label>
+                        <input type="number" step="any" name="penjualan_utang" value="{% for t in transactions if t.category == 'Penjualan Utang' %}{{ t.amount }}{% endfor %}" class="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Pembayaran Utang dari Pelanggan (Rp)</label>
+                        <input type="number" step="any" name="pembayaran_utang" value="{% for t in transactions if t.category == 'Pembayaran Utang' %}{{ t.amount }}{% endfor %}" class="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Pemasukan Lainnya (Rp)</label>
+                        <input type="number" step="any" name="pemasukan_lainnya" value="{% for t in transactions if t.category == 'Pemasukan Lainnya' %}{{ t.amount }}{% endfor %}" class="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <input type="text" name="pemasukan_lainnya_desc" value="{% for t in transactions if t.category == 'Pemasukan Lainnya' %}{{ t.description }}{% endfor %}" placeholder="Keterangan pemasukan lainnya..." class="w-full mt-1 px-3 py-1.5 bg-white border border-gray-300 rounded-xl text-xs">
+                    </div>
+                </div>
+
+                <!-- Pengeluaran -->
+                <div class="space-y-4 bg-red-50/50 p-5 rounded-xl border border-red-100">
+                    <h3 class="font-bold text-red-800 text-sm uppercase tracking-wider">Pengeluaran & Biaya Operasional</h3>
+                    
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Pembelian Stok Barang / Kulakan (Rp)</label>
+                        <input type="number" step="any" name="pembelian_barang" value="{% for t in transactions if t.category == 'Pembelian Barang' %}{{ t.amount }}{% endfor %}" class="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500">
+                        <input type="text" name="pembelian_barang_desc" value="{% for t in transactions if t.category == 'Pembelian Barang' %}{{ t.description }}{% endfor %}" placeholder="Keterangan (misal: Beli Aqua/Gas 3KG)..." class="w-full mt-1 px-3 py-1.5 bg-white border border-gray-300 rounded-xl text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">⛽ Biaya BBM / Bensin Operasional (Rp)</label>
+                        <input type="number" step="any" name="biaya_bbm" value="{% for t in transactions if t.category == 'Biaya BBM' %}{{ t.amount }}{% endfor %}" class="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">💧 Biaya Pengisian Ulang Air (Rp)</label>
+                        <input type="number" step="any" name="biaya_isi_ulang" value="{% for t in transactions if t.category == 'Biaya Isi Ulang' %}{{ t.amount }}{% endfor %}" class="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">⚡ Biaya Operasional Lainnya (Listrik, dll.) (Rp)</label>
+                        <input type="number" step="any" name="biaya_operasional" value="{% for t in transactions if t.category == 'Biaya Operasional' %}{{ t.amount }}{% endfor %}" class="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-end">
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-8 py-3 rounded-xl transition shadow-sm text-base">
+                💾 Simpan & Kunci Laporan Harian
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

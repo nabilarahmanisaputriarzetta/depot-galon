@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Depot Galon Om Heri{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Dashboard Pemilik Usaha</h1>
+            <p class="text-sm text-gray-500">Ringkasan operasional dan keuangan hari ini, {{ today.strftime('%d-%m-%Y') }}</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="/daily-report" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition shadow-xs">📝 Input Laporan Harian</a>
+        </div>
+    </div>
+
+    <!-- Warnings for minimum stock -->
+    {% if min_stock_warnings %}
+    <div class="bg-amber-50 border border-amber-200 text-amber-800 p-4 rounded-xl flex items-center gap-3">
+        <span class="text-xl">⚠️</span>
+        <div>
+            <span class="font-semibold">Peringatan Stok Menipis:</span> Item berikut berada di bawah batas minimum: <strong>{{ min_stock_warnings | join(', ') }}</strong>.
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Sales Target Progress Card -->
+    <div class="bg-white p-6 rounded-2xl shadow-xs border border-gray-100">
+        <div class="flex justify-between items-center mb-2">
+            <h2 class="font-bold text-gray-800 text-lg">🎯 Target Penjualan Harian</h2>
+            <a href="/targets" class="text-xs text-blue-600 font-medium hover:underline">Atur Target</a>
+        </div>
+        <div class="flex justify-between text-sm mb-2 text-gray-600">
+            <span>Realisasi: Rp {{ "{:,.0f}".format(total_sales_today).replace(',', '.') }}</span>
+            <span>Target: Rp {{ "{:,.0f}".format(target_amount).replace(',', '.') }}</span>
+            <span class="font-bold text-blue-600">{{ "%.1f"|format(target_percentage_raw) }}%</span>
+        </div>
+        <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+            <div class="bg-blue-600 h-3 rounded-full transition-all duration-500" style="width: {{ target_percentage }}%;"></div>
+        </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl shadow-xs border border-gray-100">
+            <p class="text-xs text-gray-500 font-medium">Penjualan Hari Ini</p>
+            <p class="text-2xl font-bold text-gray-900 mt-1">Rp {{ "{:,.0f}".format(total_sales_today).replace(',', '.') }}</p>
+            <p class="text-xs text-green-600 mt-2">Minggu ini: Rp {{ "{:,.0f}".format(total_sales_week).replace(',', '.') }}</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl shadow-xs border border-gray-100">
+            <p class="text-xs text-gray-500 font-medium">Total Pemasukan Hari Ini</p>
+            <p class="text-2xl font-bold text-emerald-600 mt-1">Rp {{ "{:,.0f}".format(total_income).replace(',', '.') }}</p>
+            <p class="text-xs text-gray-400 mt-2">Uang tunai diterima: Rp {{ "{:,.0f}".format(cash_received).replace(',', '.') }}</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl shadow-xs border border-gray-100">
+            <p class="text-xs text-gray-500 font-medium">Total Pengeluaran Hari Ini</p>
+            <p class="text-2xl font-bold text-red-600 mt-1">Rp {{ "{:,.0f}".format(total_expense).replace(',', '.') }}</p>
+            <p class="text-xs text-gray-400 mt-2">Selisih: Rp {{ "{:,.0f}".format(total_income - total_expense).replace(',', '.') }}</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl shadow-xs border border-gray-100">
+            <p class="text-xs text-gray-500 font-medium">Total Piutang Belum Lunas</p>
+            <p class="text-2xl font-bold text-amber-600 mt-1">Rp {{ "{:,.0f}".format(total_debt).replace(',', '.') }}</p>
+            <p class="text-xs text-gray-400 mt-2">{{ debt_customers_count }} pelanggan berutang</p>
+        </div>
+    </div>
+
+    <!-- Stock and Debts Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Stock Status Table -->
+        <div class="bg-white p-6 rounded-2xl shadow-xs border border-gray-100">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-gray-800 text-lg">📦 Status Stok Barang</h3>
+                <a href="/items" class="text-xs text-blue-600 font-medium hover:underline">Kelola Barang</a>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-200 text-gray-500">
+                            <th class="py-2">Nama Barang</th>
+                            <th class="py-2 text-center">Stok Sisa</th>
+                            <th class="py-2 text-right">Harga Jual</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in item_stats %}
+                        <tr class="border-b border-gray-100">
+                            <td class="py-2.5 font-medium text-gray-800">{{ item.name }}</td>
+                            <td class="py-2.5 text-center">
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold {% if item.stock <= item.min_stock %}bg-red-100 text-red-700{% else %}bg-green-100 text-green-700{% endif %}">
+                                    {{ item.stock }}
+                                </span>
+                            </td>
+                            <td class="py-2.5 text-right font-medium">Rp {{ "{:,.0f}".format(item.selling_price).replace(',', '.') }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Top Debts Table -->
+        <div class="bg-white p-6 rounded-2xl shadow-xs border border-gray-100">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-gray-800 text-lg">👥 Piutang Terbesar Pelanggan</h3>
+                <a href="/customers" class="text-xs text-blue-600 font-medium hover:underline">Lihat Semua</a>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-200 text-gray-500">
+                            <th class="py-2">Tanggal</th>
+                            <th class="py-2">Keterangan</th>
+                            <th class="py-2 text-right">Sisa Utang</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in top_debts %}
+                        <tr class="border-b border-gray-100">
+                            <td class="py-2.5 text-gray-600">{{ d.transaction_date.strftime('%d-%m-%Y') }}</td>
+                            <td class="py-2.5 text-gray-800 font-medium">{{ d.item_description }}</td>
+                            <td class="py-2.5 text-right font-bold text-amber-600">Rp {{ "{:,.0f}".format(d.remaining_debt).replace(',', '.') }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" class="py-4 text-center text-gray-400 text-xs">Tidak ada piutang saat ini.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Login - Depot Galon Om Heri{% endblock %}
+{% block content %}
+<div class="max-w-md mx-auto mt-12 bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+    <div class="text-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-900">Masuk ke Sistem</h2>
+        <p class="text-sm text-gray-500 mt-1">Silakan masukkan akun Anda untuk melanjutkan</p>
+    </div>
+
+    {% if error %}
+    <div class="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/login" class="space-y-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+            <input type="text" name="username" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <input type="password" name="password" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition shadow-xs">
+            Masuk
+        </button>
+    </form>
+
+    <div class="mt-6 text-xs text-center text-gray-400">
+        <p>Akun Demo Admin: <code>admin</code> / <code>adminpassword123</code></p>
+        <p class="mt-1">Akun Demo Pegawai: <code>omheri</code> / <code>heripassword123</code></p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Sistem Depot Galon Om Heri{% endblock %}</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen flex flex-col">
+    <!-- Navbar -->
+    <nav class="bg-blue-600 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <span class="text-2xl">💧</span>
+                    <span class="font-bold text-lg tracking-wide">Depot Galon Om Heri</span>
+                </div>
+                {% if user %}
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm bg-blue-700 px-3 py-1 rounded-full">
+                        👤 {{ user.full_name }} ({{ user.role | upper }})
+                    </span>
+                    <a href="/logout" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium transition">
+                        Keluar
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sub-Navbar / Menu for logged in users -->
+    {% if user %}
+    <div class="bg-white border-b border-gray-200 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-6 overflow-x-auto py-3">
+            {% if user.role == 'admin' %}
+            <a href="/dashboard" class="text-sm font-medium text-gray-700 hover:text-blue-600 px-3 py-1.5 rounded-lg transition whitespace-nowrap">📊 Dashboard</a>
+            <a href="/items" class="text-sm font-medium text-gray-700 hover:text-blue-600 px-3 py-1.5 rounded-lg transition whitespace-nowrap">📦 Master Barang</a>
+            <a href="/targets" class="text-sm font-medium text-gray-700 hover:text-blue-600 px-3 py-1.5 rounded-lg transition whitespace-nowrap">🎯 Target Penjualan</a>
+            {% endif %}
+            <a href="/daily-report" class="text-sm font-medium text-gray-700 hover:text-blue-600 px-3 py-1.5 rounded-lg transition whitespace-nowrap">📝 Laporan Harian</a>
+            <a href="/customers" class="text-sm font-medium text-gray-700 hover:text-blue-600 px-3 py-1.5 rounded-lg transition whitespace-nowrap">👥 Pelanggan & Utang</a>
+            <a href="/history" class="text-sm font-medium text-gray-700 hover:text-blue-600 px-3 py-1.5 rounded-lg transition whitespace-nowrap">📚 Riwayat Laporan</a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 text-center py-4 text-xs text-gray-500">
+        &copy; 2026 Sistem Manajemen Depot Galon Om Heri. All rights reserved.
+    </footer>
+</body>
+</html>
